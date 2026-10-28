@@ -14,6 +14,7 @@ from typing import Any
 from urllib.parse import quote
 
 import requests
+from PIL import Image
 
 NASA_IMAGES_API = "https://images-api.nasa.gov"
 APOD_API = "https://api.nasa.gov/planetary/apod"
@@ -230,6 +231,26 @@ def download_file(
             if attempt < retries - 1:
                 time.sleep(2)
     raise RuntimeError(f"Failed to download {url}: {last_error}")
+
+
+class ImageTooSmall(Exception):
+    pass
+
+
+def download_image(
+    url: str,
+    filepath: Path,
+    *,
+    min_long_side: int = 0,
+    sess: requests.Session | None = None,
+) -> None:
+    """download_file, deleting the file again when its long side is under min_long_side."""
+    download_file(url, filepath, sess=sess)
+    with Image.open(filepath) as img:
+        size = img.size
+    if max(size) < min_long_side:
+        filepath.unlink()
+        raise ImageTooSmall(f"{url} is {size[0]}x{size[1]}, under {min_long_side} px")
 
 
 def pick_image_asset(assets: list[str]) -> str | None:

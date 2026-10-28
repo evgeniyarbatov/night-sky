@@ -2693,6 +2693,7 @@ name = "space-images"
 version = "0.1.0"
 source = { virtual = "space-images" }
 dependencies = [
+    { name = "pillow" },
     { name = "requests" },
 ]
 
@@ -2703,7 +2704,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "requests" }]
+requires-dist = [
+    { name = "pillow" },
+    { name = "requests" },
+]
 
 [package.metadata.requires-dev]
 dev = [

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from common import (
-    download_file,
+    download_image,
     library_item_to_meta,
     library_search,
     load_meta,
@@ -466,12 +466,13 @@ def _item_nasa_id(item: dict[str, Any]) -> str:
 
 
 class PlanetImageDownloader:
-    def __init__(self, download_dir: str | Path = "images") -> None:
+    def __init__(self, download_dir: str | Path = "images", min_long_side: int = 0) -> None:
         root = repo_root()
         path = Path(download_dir)
         self.download_dir = path if path.is_absolute() else root / path
         self.download_dir.mkdir(parents=True, exist_ok=True)
         self.sess = session()
+        self.min_long_side = min_long_side
 
     def existing_nasa_ids(self, planet_dir: Path) -> set[str]:
         found: set[str] = set()
@@ -582,10 +583,9 @@ class PlanetImageDownloader:
 
         print(f"   Found {len(all_valid_items)} new valid candidates")
         random.shuffle(all_valid_items)
-        items_to_download = all_valid_items[:max_images]
         count = 0
 
-        for item in items_to_download:
+        for item in all_valid_items:
             try:
                 nasa_id_raw = _item_nasa_id(item)
                 if nasa_id_raw and nasa_id_raw in existing:
@@ -605,7 +605,9 @@ class PlanetImageDownloader:
                 nasa_id = safe_filename(meta.nasa_id or "unknown", max_len=30)
                 filename = f"{planet_name}_{nasa_id}_{timestamp}.jpg"
                 filepath = planet_dir / filename
-                download_file(image_url, filepath, sess=self.sess)
+                download_image(
+                    image_url, filepath, min_long_side=self.min_long_side, sess=self.sess
+                )
                 write_sidecar(filepath, meta)
                 if meta.nasa_id:
                     existing.add(meta.nasa_id)
@@ -657,8 +659,11 @@ def main() -> None:
         help="planet to download (repeatable; default: all eight)",
     )
     parser.add_argument("--per-planet", type=int, default=20, help="new images per planet")
+    parser.add_argument(
+        "--min-long-side", type=int, default=0, help="skip images whose long side is smaller (px)"
+    )
     args = parser.parse_args()
-    PlanetImageDownloader(download_dir=args.output_dir).download_all(
+    PlanetImageDownloader(args.output_dir, args.min_long_side).download_all(
         args.planet or list(PLANET_SEARCH_QUERIES), args.per_planet
     )
 

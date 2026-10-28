@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from common import (
-    download_file,
+    download_image,
     library_item_to_meta,
     library_search,
     load_meta,
@@ -107,7 +107,7 @@ def existing_nasa_ids(out_dir: Path) -> set[str]:
     }
 
 
-def download_stars(out_dir: Path, limit: int) -> int:
+def download_stars(out_dir: Path, limit: int, min_long_side: int = 0) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     sess = session()
     seen = existing_nasa_ids(out_dir)
@@ -139,7 +139,7 @@ def download_stars(out_dir: Path, limit: int) -> int:
             meta = library_item_to_meta(item, image_url=image_url)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             filepath = out_dir / f"stars_{safe_filename(meta.nasa_id, max_len=30)}_{timestamp}.jpg"
-            download_file(image_url, filepath, sess=sess)
+            download_image(image_url, filepath, min_long_side=min_long_side, sess=sess)
             write_sidecar(filepath, meta)
             print(f"✓ {meta.title} → {filepath.name}")
             count += 1
@@ -158,8 +158,11 @@ def main() -> None:
         help="Directory to save images to (default: images/stars/)",
     )
     parser.add_argument("--limit", type=int, default=20, help="new images to download")
+    parser.add_argument(
+        "--min-long-side", type=int, default=0, help="skip images whose long side is smaller (px)"
+    )
     args = parser.parse_args()
-    count = download_stars(args.output_dir, args.limit)
+    count = download_stars(args.output_dir, args.limit, args.min_long_side)
     print(f"Downloaded {count}/{args.limit} new images to {args.output_dir.absolute()}")
     if count == 0:
         sys.exit(1)

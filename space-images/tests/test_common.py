@@ -5,12 +5,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from PIL import Image
+
 from scripts.common import (
     ImageMeta,
+    ImageTooSmall,
     apod_to_meta,
     classify_destination,
     copy_with_sidecars,
     download_file,
+    download_image,
     fetch_apod,
     go_deeper_text,
     library_item_to_meta,
@@ -299,6 +303,28 @@ class DownloadFileTests(unittest.TestCase):
 
         self.assertEqual(fake_session.get.call_count, 2)
         self.assertIn("boom", str(err.exception))
+
+
+class DownloadImageTests(unittest.TestCase):
+    def _download(self, size: tuple[int, int], min_long_side: int, filepath: Path) -> None:
+        def fake_download(url: str, path: Path, *, sess: object = None) -> None:
+            Image.new("RGB", size).save(path, "JPEG")
+
+        with mock.patch("scripts.common.download_file", side_effect=fake_download):
+            download_image("https://x/a.jpg", filepath, min_long_side=min_long_side)
+
+    def test_keeps_image_at_or_above_min_long_side(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            filepath = Path(tmpdir) / "out.jpg"
+            self._download((1000, 400), 1000, filepath)
+            self.assertTrue(filepath.exists())
+
+    def test_deletes_and_raises_when_too_small(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            filepath = Path(tmpdir) / "out.jpg"
+            with self.assertRaises(ImageTooSmall):
+                self._download((999, 400), 1000, filepath)
+            self.assertFalse(filepath.exists())
 
 
 class FetchApodTests(unittest.TestCase):
