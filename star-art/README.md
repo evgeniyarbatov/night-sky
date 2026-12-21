@@ -85,3 +85,13 @@ uv run python scripts/sequence.py --frames frames/ --trails 0.8
 ```
 
 `fixed_frame` keeps the circle still while the field fills in. `tight: false` keeps every frame the same pixel size. The installed CLI is `star-art-sequence`.
+
+## Palette studies
+
+`scripts/palettes.py` redraws one star field for each recorded paper and ink, then writes two contact sheets. The night is fixed: the first place in `stargazing-locations.json`, 2026-12-21, two hours after dusk, magnitude 4.5.
+
+```
+make palettes
+```
+
+Output is `studies/palettes/` under the images directory: `contact-keepers.png`, `contact-japanese.png`, and one PNG per pair. A two-ink pair puts the second color on the brightest stars.

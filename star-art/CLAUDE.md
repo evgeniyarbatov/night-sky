@@ -12,6 +12,7 @@ Generates minimalist star-field artwork (PNG) from real astronomical data — st
 - `scripts/star_art_utils.py` — shared projection/rendering helpers, imported by all the above
 - `scripts/render.py` — one style, one place, one date, from a seed (`--list-styles`)
 - `scripts/sequence.py` — one swept parameter, a PNG sequence, optional FFmpeg loop (`make sequence PRESET=ladder`)
+- `scripts/palettes.py` — the recorded palette studies, one star field per pair plus two contact sheets (`make palettes`)
 
 ## How to run
 

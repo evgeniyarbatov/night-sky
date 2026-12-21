@@ -9,7 +9,7 @@ IMAGES_DIR := $(DATA_DIR)/images
 PRESET ?= ladder
 SIZE ?= preview
 
-.PHONY: all art stars galaxies planets nebulae clusters exotic path timelapse horizon strip sequence test setup lock help
+.PHONY: all art stars galaxies planets nebulae clusters exotic path timelapse horizon strip sequence palettes test setup lock help
 
 # Entry point (default goal): generate every style of star art
 all: art stars galaxies planets nebulae clusters exotic path timelapse horizon $(if $(GPX),strip)
@@ -53,6 +53,9 @@ strip: setup
 sequence: setup
 	@STAR_ART_IMAGES_DIR=$(IMAGES_DIR) uv run python scripts/sequence.py --preset $(PRESET) --size $(SIZE)
 
+palettes: setup
+	@STAR_ART_IMAGES_DIR=$(IMAGES_DIR) uv run python scripts/palettes.py
+
 test: setup
 	@uv run python -m unittest discover -s tests
 
@@ -75,6 +78,7 @@ help:
 	@echo "horizon    - run star-art-horizon-slice.py (dusk-to-sunrise frames per magnitude)"
 	@echo "strip      - run star-art-run-strip.py GPX=run.gpx (stars overhead during one run; in all when GPX is set)"
 	@echo "sequence   - PNG sequence and silent loop (PRESET=ladder|drift|horizon|breath|path|portrait, SIZE=preview|full)"
+	@echo "palettes   - redraw the recorded palette contact sheets"
 	@echo "test       - run unittest suite"
 	@echo "lock       - refresh uv.lock"
 	@echo ""
