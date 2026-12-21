@@ -54,7 +54,34 @@ uv run python scripts/render.py --list-styles
 ```
 
 - `sky.json`: `{"name", "lat", "lon", "date": "YYYY-MM-DD"}`.
-- `params.json`: `{"style", "magnitude", "fov", "azimuth", "altitude", "minutes_after_dusk", "footer"}`; all but `style` optional.
+- `params.json`: `{"style", "magnitude", "fov", "azimuth", "altitude", "minutes_after_dusk", "footer"}`; all but `style` optional. A sequence can also set `date`, `path_fraction`, `ghost_magnitude`, `focus`, `annotation`, `annotation_alpha`, `fixed_frame`, `allow_empty`, and `tight`.
 - Writes `<out>/render.png` (`preview` ≈1024 px, `full` 300 dpi). Exit code 3 means nothing was visible.
 - Skyfield files are cached in `STAR_ART_CACHE` (default `~/.cache/star-art`).
 - Installed as a package, the same CLI is `star-art-render` or `python -m star_art.render`.
+
+## Sequences
+
+`scripts/sequence.py` steps one setting and writes `frame_0001.png` onward. When FFmpeg is on the path it also writes `loop.mp4`. Output goes to `sequences/<name>/` under the images directory. `preview` is the default size.
+
+```
+make sequence PRESET=ladder
+make sequence PRESET=drift SIZE=full
+```
+
+Presets use the first place in `stargazing-locations.json`.
+
+- `ladder` — magnitude 2 through 12 on 2026-12-21, the city field filling in.
+- `drift` — the same sky on the four season dates of 2026.
+- `horizon` — the low-altitude band panned in azimuth. `make horizon` writes the dusk-to-sunrise stills of that band.
+- `breath` — four hours after dusk, previous ink held as a trail. `sequence.py --frames <dir> --trails 0.8` trails any existing `frame_*.png` directory, including one from `make timelapse`.
+- `path` — a line drawn through named stars at magnitude 3.5; the last frame ghosts the fainter field.
+- `portrait` — Andromeda centered, with surrounding stars and a distance note fading in.
+
+Custom sweeps use one axis: `magnitude`, `date`, `minutes_after_dusk`, `azimuth`, `path_fraction`, `annotation_alpha`.
+
+```
+uv run python scripts/sequence.py --sky sky.json --params params.json --axis magnitude --from 2 --to 12 --steps 6 --out out/
+uv run python scripts/sequence.py --frames frames/ --trails 0.8
+```
+
+`fixed_frame` keeps the circle still while the field fills in. `tight: false` keeps every frame the same pixel size. The installed CLI is `star-art-sequence`.

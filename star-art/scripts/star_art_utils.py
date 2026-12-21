@@ -520,21 +520,87 @@ class StarArtUtils:
         }
 
     @staticmethod
-    def sumi_star_style(stars: dict[str, Any] | None, fov: float) -> tuple[Figure | None, str]:
-        if stars is None or stars.get("count", 0) == 0:
+    def frame_radius(center_alt: float, center_az: float, fov: float) -> float:
+        """Projected radius of the field edge, so a sequence can keep one circle."""
+        alt_r = np.radians(float(center_alt))
+        az_r = np.radians(float(center_az))
+        center = np.array(
+            [
+                np.cos(alt_r) * np.sin(az_r),
+                np.cos(alt_r) * np.cos(az_r),
+                np.sin(alt_r),
+            ],
+            dtype=float,
+        )
+        helper = np.array([1.0, 0.0, 0.0] if abs(float(center[2])) > 0.9 else [0.0, 0.0, 1.0])
+        u = np.cross(center, helper)
+        u = u / np.linalg.norm(u)
+        v = np.cross(center, u)
+        theta = np.radians(float(fov) / 2.0)
+        radii: list[float] = []
+        for bearing in np.linspace(0.0, 2.0 * np.pi, 64, endpoint=False):
+            direction = np.cos(theta) * center + np.sin(theta) * (
+                np.cos(bearing) * u + np.sin(bearing) * v
+            )
+            alt = float(np.degrees(np.arcsin(np.clip(direction[2], -1.0, 1.0))))
+            az = float(np.degrees(np.arctan2(direction[0], direction[1])))
+            x, y, mask = StarArtUtils.stereographic_project(
+                [alt], [az], center_alt, center_az, float(fov) + 1.0
+            )
+            if x is None or y is None or not bool(mask[0]):
+                continue
+            radii.append(float(np.hypot(x[0], y[0])))
+        if not radii:
+            return 1.0
+        return max(radii)
+
+    @staticmethod
+    def sumi_star_style(
+        stars: dict[str, Any] | None,
+        fov: float,
+        ghost: dict[str, Any] | None = None,
+        fixed_frame: bool = False,
+        center_alt: float = 90.0,
+        center_az: float = 0.0,
+    ) -> tuple[Figure | None, str]:
+        has_stars = stars is not None and int(stars.get("count", 0)) > 0
+        has_ghost = ghost is not None and int(ghost.get("count", 0)) > 0
+        if not has_stars and not has_ghost and not fixed_frame:
             return None, "white"
 
         fig, ax = plt.subplots(figsize=(12, 12), facecolor="#fdfdf9", dpi=300)
         ax.set_facecolor("#fdfdf9")
         ax.set_aspect("equal")
 
-        radii = np.sqrt(stars["x"] ** 2 + stars["y"] ** 2)
-        r_max = np.max(radii) * 1.0
+        if has_ghost and ghost is not None:
+            ghost_sizes = 18 * np.exp(-ghost["mag"] / 2.2)
+            ax.scatter(
+                ghost["x"],
+                ghost["y"],
+                s=ghost_sizes,
+                c="#1a1a1a",
+                alpha=0.16,
+                linewidths=0,
+                zorder=1,
+            )
 
-        sizes = 40 * np.exp(-stars["mag"] / 2.2)
-        alphas = np.clip(0.9 - (stars["mag"] - np.min(stars["mag"])) / 12, 0.3, 0.9)
+        chunks: list[NDArray[np.float64]] = []
+        if has_stars and stars is not None:
+            sizes = 40 * np.exp(-stars["mag"] / 2.2)
+            alphas = np.clip(0.9 - (stars["mag"] - np.min(stars["mag"])) / 12, 0.3, 0.9)
+            ax.scatter(
+                stars["x"], stars["y"], s=sizes, c="#1a1a1a", alpha=alphas, linewidths=0, zorder=2
+            )
+            chunks.append(np.hypot(stars["x"], stars["y"]))
+        if has_ghost and ghost is not None:
+            chunks.append(np.hypot(ghost["x"], ghost["y"]))
 
-        ax.scatter(stars["x"], stars["y"], s=sizes, c="#1a1a1a", alpha=alphas, linewidths=0)
+        if fixed_frame:
+            r_max = StarArtUtils.frame_radius(center_alt, center_az, fov) * 1.02
+        elif chunks:
+            r_max = float(np.max(np.concatenate(chunks)))
+        else:
+            r_max = 1.0
 
         ax.set_xlim(-r_max, r_max)
         ax.set_ylim(-r_max, r_max)

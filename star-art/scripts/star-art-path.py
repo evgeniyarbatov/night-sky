@@ -52,6 +52,27 @@ def _two_opt(
     return best
 
 
+def clip_polyline(points: NDArray[np.float64], fraction: float) -> NDArray[np.float64]:
+    if len(points) == 0 or fraction <= 0:
+        return points[:0]
+    if fraction >= 1 or len(points) == 1:
+        return points
+    seg = np.hypot(np.diff(points[:, 0]), np.diff(points[:, 1]))
+    total = float(seg.sum())
+    if total <= 0:
+        return points[:1]
+    target = fraction * total
+    walked = 0.0
+    for i, length in enumerate(seg.tolist()):
+        length_f = float(length)
+        if walked + length_f >= target - 1e-12:
+            t = 0.0 if length_f == 0 else min(1.0, max(0.0, (target - walked) / length_f))
+            end = points[i] + t * (points[i + 1] - points[i])
+            return np.vstack([points[: i + 1], end])
+        walked += length_f
+    return points
+
+
 def compute_shortest_visit_order(x: Any, y: Any, mag: Any = None) -> NDArray[np.intp]:
     points = np.column_stack([np.asarray(x, float), np.asarray(y, float)])
     n = len(points)
@@ -78,7 +99,15 @@ def compute_shortest_visit_order(x: Any, y: Any, mag: Any = None) -> NDArray[np.
     return _two_opt(points, order, max_passes=7)
 
 
-def wabi_sabi_minimal_style(stars: dict[str, Any] | None) -> tuple[Figure | None, str]:
+def wabi_sabi_minimal_style(
+    stars: dict[str, Any] | None,
+    path_fraction: float = 1.0,
+    ghost: dict[str, Any] | None = None,
+    fixed_frame: bool = False,
+    fov: float = 180.0,
+    center_alt: float = 90.0,
+    center_az: float = 0.0,
+) -> tuple[Figure | None, str]:
     if stars is None or stars.get("count", 0) == 0:
         return None, "white"
 
@@ -91,8 +120,25 @@ def wabi_sabi_minimal_style(stars: dict[str, Any] | None) -> tuple[Figure | None
     ax.set_facecolor(bg)
     ax.set_aspect("equal")
 
+    has_ghost = ghost is not None and int(ghost.get("count", 0)) > 0
+    if has_ghost and ghost is not None:
+        ax.scatter(
+            ghost["x"],
+            ghost["y"],
+            s=18 * np.exp(-ghost["mag"] / 2.2),
+            c=ink,
+            alpha=0.16,
+            linewidths=0,
+            zorder=0,
+        )
+
     radii = np.sqrt(stars["x"] ** 2 + stars["y"] ** 2)
-    r_max = np.max(radii) * 1.02
+    r_max = float(np.max(radii))
+    if has_ghost and ghost is not None:
+        r_max = max(r_max, float(np.max(np.hypot(ghost["x"], ghost["y"]))))
+    r_max *= 1.02
+    if fixed_frame:
+        r_max = StarArtUtils.frame_radius(center_alt, center_az, fov) * 1.02
 
     sizes = 32 * np.exp(-stars["mag"] / 2.4)
     sizes = np.clip(sizes, 5.0, 42.0)
@@ -100,18 +146,23 @@ def wabi_sabi_minimal_style(stars: dict[str, Any] | None) -> tuple[Figure | None
     alphas = np.clip(0.85 - (stars["mag"] - np.min(stars["mag"])) / 13, 0.25, 0.85)
     alphas = np.maximum(alphas, 0.45)
 
-    if stars["count"] >= 2:
+    if stars["count"] >= 2 and path_fraction > 0:
         order = compute_shortest_visit_order(stars["x"], stars["y"], stars["mag"])
-        ax.plot(
-            stars["x"][order],
-            stars["y"][order],
-            color=path_ink,
-            linewidth=0.55,
-            alpha=0.55,
-            solid_capstyle="round",
-            solid_joinstyle="round",
-            zorder=1,
+        points = np.column_stack(
+            [np.asarray(stars["x"], float)[order], np.asarray(stars["y"], float)[order]]
         )
+        partial = clip_polyline(points, path_fraction)
+        if len(partial) >= 2:
+            ax.plot(
+                partial[:, 0],
+                partial[:, 1],
+                color=path_ink,
+                linewidth=0.55,
+                alpha=0.55,
+                solid_capstyle="round",
+                solid_joinstyle="round",
+                zorder=1,
+            )
 
     ax.scatter(
         stars["x"],

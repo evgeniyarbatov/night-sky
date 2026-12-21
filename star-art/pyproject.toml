@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 star-art-render = "star_art.render:main"
+star-art-sequence = "star_art.sequence:main"
 
 [build-system]
 requires = ["hatchling"]
