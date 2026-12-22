@@ -60,6 +60,16 @@ class TestStarArtUtils(unittest.TestCase):
         self.assertEqual(len(fig.axes[0].patches), 1)
         plt.close(fig)
 
+    def test_sumi_colors_follow_paper_and_ink(self) -> None:
+        fig, bg = StarArtUtils.sumi_star_style(
+            None, 180, fixed_frame=True, paper="#1c1c1c", ink="#e8e6e2"
+        )
+        assert fig is not None
+        self.assertEqual(bg, "#1c1c1c")
+        edge = fig.axes[0].patches[0].get_edgecolor()
+        self.assertLess(float(np.max(np.abs(edge[:3] - np.array([0xE8, 0xE6, 0xE2]) / 255))), 0.02)
+        plt.close(fig)
+
 
 if __name__ == "__main__":
     unittest.main()

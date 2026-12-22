@@ -562,14 +562,17 @@ class StarArtUtils:
         fixed_frame: bool = False,
         center_alt: float = 90.0,
         center_az: float = 0.0,
+        paper: str = "#fdfdf9",
+        ink: str = "#1a1a1a",
+        accent: str | None = None,
     ) -> tuple[Figure | None, str]:
         has_stars = stars is not None and int(stars.get("count", 0)) > 0
         has_ghost = ghost is not None and int(ghost.get("count", 0)) > 0
         if not has_stars and not has_ghost and not fixed_frame:
             return None, "white"
 
-        fig, ax = plt.subplots(figsize=(12, 12), facecolor="#fdfdf9", dpi=300)
-        ax.set_facecolor("#fdfdf9")
+        fig, ax = plt.subplots(figsize=(12, 12), facecolor=paper, dpi=300)
+        ax.set_facecolor(paper)
         ax.set_aspect("equal")
 
         if has_ghost and ghost is not None:
@@ -578,7 +581,7 @@ class StarArtUtils:
                 ghost["x"],
                 ghost["y"],
                 s=ghost_sizes,
-                c="#1a1a1a",
+                c=ink,
                 alpha=0.16,
                 linewidths=0,
                 zorder=1,
@@ -586,11 +589,37 @@ class StarArtUtils:
 
         chunks: list[NDArray[np.float64]] = []
         if has_stars and stars is not None:
-            sizes = 40 * np.exp(-stars["mag"] / 2.2)
-            alphas = np.clip(0.9 - (stars["mag"] - np.min(stars["mag"])) / 12, 0.3, 0.9)
-            ax.scatter(
-                stars["x"], stars["y"], s=sizes, c="#1a1a1a", alpha=alphas, linewidths=0, zorder=2
-            )
+            mags = np.asarray(stars["mag"], dtype=float)
+            sizes = 40 * np.exp(-mags / 2.2)
+            alphas = np.clip(0.9 - (mags - np.min(mags)) / 12, 0.3, 0.9)
+            # Accent is the brightest slice, the same cut as the palette sheets.
+            if accent:
+                count = min(len(mags), max(5, int(round(len(mags) * 0.12))))
+                bright = np.zeros(len(mags), dtype=bool)
+                bright[np.argsort(mags)[:count]] = True
+                if np.any(~bright):
+                    ax.scatter(
+                        stars["x"][~bright],
+                        stars["y"][~bright],
+                        s=sizes[~bright],
+                        c=ink,
+                        alpha=alphas[~bright],
+                        linewidths=0,
+                        zorder=2,
+                    )
+                ax.scatter(
+                    stars["x"][bright],
+                    stars["y"][bright],
+                    s=sizes[bright],
+                    c=accent,
+                    alpha=alphas[bright],
+                    linewidths=0,
+                    zorder=3,
+                )
+            else:
+                ax.scatter(
+                    stars["x"], stars["y"], s=sizes, c=ink, alpha=alphas, linewidths=0, zorder=2
+                )
             chunks.append(np.hypot(stars["x"], stars["y"]))
         if has_ghost and ghost is not None:
             chunks.append(np.hypot(ghost["x"], ghost["y"]))
@@ -606,10 +635,10 @@ class StarArtUtils:
         ax.set_ylim(-r_max, r_max)
         ax.axis("off")
 
-        circle = Circle((0, 0), r_max, color="#1a1a1a", fill=False, linewidth=0.25)
+        circle = Circle((0, 0), r_max, color=ink, fill=False, linewidth=0.25)
         ax.add_patch(circle)
 
-        return fig, "#fdfdf9"
+        return fig, paper
 
     @staticmethod
     def horizon_slice_style(

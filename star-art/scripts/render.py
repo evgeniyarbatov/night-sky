@@ -149,6 +149,10 @@ def render(seed: int, params: dict[str, Any], sky_file: Path, out_dir: Path, siz
     altitude = float(params.get("altitude", 90))
     fixed_frame = bool(params.get("fixed_frame", False))
     allow_empty = bool(params.get("allow_empty", False))
+    paper = str(params.get("paper", "#fdfdf9"))
+    ink = str(params.get("ink", "#1a1a1a"))
+    accent_raw = params.get("accent")
+    accent = accent_raw if isinstance(accent_raw, str) and accent_raw else None
 
     planets = load("de421.bsp")
     lat, lon = float(sky["lat"]), float(sky["lon"])
@@ -179,6 +183,9 @@ def render(seed: int, params: dict[str, Any], sky_file: Path, out_dir: Path, siz
             fixed_frame=fixed_frame,
             center_alt=altitude,
             center_az=azimuth,
+            paper=paper,
+            ink=ink,
+            accent=accent,
         )
     elif style in ("sumi-stars", "wabi-sabi-stars"):
         StarArtUtils._load_hipparcos(source="remote")
@@ -242,13 +249,19 @@ def render(seed: int, params: dict[str, Any], sky_file: Path, out_dir: Path, siz
 
     if fig is None and allow_empty and style != "horizon-slice":
         fig, bg = StarArtUtils.sumi_star_style(
-            None, fov, fixed_frame=True, center_alt=altitude, center_az=azimuth
+            None,
+            fov,
+            fixed_frame=True,
+            center_alt=altitude,
+            center_az=azimuth,
+            paper=paper,
+            ink=ink,
         )
     if fig is None:
         raise LookupError(f"nothing visible for {style} with these params")
 
     if focus_name is not None and style == "sumi" and fig.axes:
-        fig.axes[0].scatter([0.0], [0.0], s=48, c="#1a1a1a", linewidths=0, zorder=4)
+        fig.axes[0].scatter([0.0], [0.0], s=48, c=ink, linewidths=0, zorder=4)
         fig.axes[0].annotate(
             focus_name,
             (0.0, 0.0),
@@ -256,7 +269,7 @@ def render(seed: int, params: dict[str, Any], sky_file: Path, out_dir: Path, siz
             xytext=(8, 6),
             fontsize=8,
             family="monospace",
-            color="#1a1a1a",
+            color=ink,
         )
 
     note = params.get("annotation")
@@ -270,7 +283,7 @@ def render(seed: int, params: dict[str, Any], sky_file: Path, out_dir: Path, siz
             va="bottom",
             fontsize=9,
             family="monospace",
-            color="#1a1a1a",
+            color=ink,
             alpha=note_alpha,
         )
 

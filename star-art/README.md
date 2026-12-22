@@ -54,7 +54,7 @@ uv run python scripts/render.py --list-styles
 ```
 
 - `sky.json`: `{"name", "lat", "lon", "date": "YYYY-MM-DD"}`.
-- `params.json`: `{"style", "magnitude", "fov", "azimuth", "altitude", "minutes_after_dusk", "footer"}`; all but `style` optional. A sequence can also set `date`, `path_fraction`, `ghost_magnitude`, `focus`, `annotation`, `annotation_alpha`, `fixed_frame`, `allow_empty`, and `tight`.
+- `params.json`: `{"style", "magnitude", "fov", "azimuth", "altitude", "minutes_after_dusk", "footer"}`; all but `style` optional. A sequence can also set `date`, `path_fraction`, `ghost_magnitude`, `focus`, `annotation`, `annotation_alpha`, `fixed_frame`, `allow_empty`, `tight`, `paper`, `ink`, and `accent`. `paper` and `ink` recolor the sumi star field. `accent` colors the brightest stars.
 - Writes `<out>/render.png` (`preview` ≈1024 px, `full` 300 dpi). Exit code 3 means nothing was visible.
 - Skyfield files are cached in `STAR_ART_CACHE` (default `~/.cache/star-art`).
 - Installed as a package, the same CLI is `star-art-render` or `python -m star_art.render`.
