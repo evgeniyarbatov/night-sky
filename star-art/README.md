@@ -2,13 +2,19 @@
 
 This project generates minimalist star-field artworks from real star positions.
 
-## Code
+## How a picture is made
 
-- Loads locations from `stargazing-locations.json`.
-- For each location and each registered style, computes astronomical dusk for the current UTC date and observes stars from that place and time.
-- Uses the Hipparcos catalog (via Skyfield) and filters stars by a magnitude threshold.
-- Projects the visible stars into a 2D stereographic view centered at azimuth 0 deg and altitude 90 deg with a 180 deg field of view (the horizon style instead plots a narrow altitude band in panoramic azimuth/altitude coordinates).
-- Renders each view with Matplotlib and saves a PNG to `<images dir>/<style>/...` (see below).
+Each picture is one place, one moment, and one catalog, drawn as a flat field.
+
+- The place is an entry in `stargazing-locations.json`.
+- The moment is astronomical dusk on the current UTC date. A sequence can shift it by date or by minutes after dusk.
+- Skyfield, with the DE421 ephemeris, puts the observer at that place and turns catalog positions into altitude and azimuth.
+- Stars come from the Hipparcos catalog, kept when they are brighter than the magnitude limit and inside the field of view. Named stars, galaxies, planets, nebulae, clusters, and exotic objects each bring their own catalog and follow the same path.
+- The default view looks straight up. A stereographic projection centered at azimuth 0 degrees and altitude 90 degrees, with a 180 degree field of view, lays that dome into a circle. The horizon style draws a narrow altitude band across azimuth instead.
+- Brighter stars are larger and more opaque. The ink is near-black on a near-white ground, with a thin circle around the field. `paper` and `ink` recolor the ground and the marks. `accent` colors the brightest stars.
+- Batch targets stamp the magnitude, field of view, and time on the sheet. A single render or a sequence leaves that stamp off unless `footer` is set.
+
+`make art` draws the overhead field twice: once with a bright magnitude limit, once with a deep one. Images land in `<images dir>/<style>/`.
 
 ## How to run
 
@@ -39,7 +45,7 @@ make test       # runs the unittest suite
 make help       # lists all targets
 ```
 
-Generated images are written outside the repo, to `~/Documents/data/star-art/images` by
+Generated images are written outside the repo, to `$HOME/Documents/data/star-art/images` by
 default. Override the location with `make <target> DATA_ROOT=/path` (changes
 the root under which every repo's data lives) or `make <target> DATA_DIR=/path`
 (changes this repo's data dir directly).
@@ -56,7 +62,7 @@ uv run python scripts/render.py --list-styles
 - `sky.json`: `{"name", "lat", "lon", "date": "YYYY-MM-DD"}`.
 - `params.json`: `{"style", "magnitude", "fov", "azimuth", "altitude", "minutes_after_dusk", "footer"}`; all but `style` optional. A sequence can also set `date`, `path_fraction`, `ghost_magnitude`, `focus`, `annotation`, `annotation_alpha`, `fixed_frame`, `allow_empty`, `tight`, `paper`, `ink`, and `accent`. `paper` and `ink` recolor the sumi star field. `accent` colors the brightest stars.
 - Writes `<out>/render.png` (`preview` ≈1024 px, `full` 300 dpi). Exit code 3 means nothing was visible.
-- Skyfield files are cached in `STAR_ART_CACHE` (default `~/.cache/star-art`).
+- Skyfield files are cached in `STAR_ART_CACHE` (default `$HOME/.cache/star-art`).
 - Installed as a package, the same CLI is `star-art-render` or `python -m star_art.render`.
 
 ## Sequences
