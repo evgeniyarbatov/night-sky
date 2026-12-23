@@ -15,3 +15,7 @@ members = [
     "stargazing-on-the-run",
     "sun-year",
 ]
+
+[tool.vulture]
+ignore_decorators = ["@style"]
+ignore_names = ["elevation", "pressure"]

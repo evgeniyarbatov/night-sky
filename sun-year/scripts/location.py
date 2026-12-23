@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -73,7 +73,3 @@ def today_local(loc: Location) -> datetime:
     """Midnight today in the site timezone (naive local wall time for ephem)."""
     now = datetime.now(zone(loc))
     return now.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
-
-
-def today_date_local(loc: Location) -> date:
-    return datetime.now(zone(loc)).date()

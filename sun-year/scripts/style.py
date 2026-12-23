@@ -33,12 +33,10 @@ COLORS = {
 }
 
 MONTH_CMAP = "YlOrRd"
-SERIES_COLORS = [COLORS["sunrise"], COLORS["noon"], COLORS["sunset"], COLORS["twilight"]]
 
 # Layout constants
 FIGSIZE_WIDE = (11.0, 5.8)
 FIGSIZE_TALL = (11.0, 8.2)
-FIGSIZE_SQUARE = (7.5, 7.5)
 DPI = 150
 LINE_WIDTH = 2.0
 MARKER_SIZE = 36
