@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Each top-level folder is an independent project. Work inside one folder; `cd <folder> && make help` lists its targets. Each folder has its own `CLAUDE.md`; read it first.
+Each top-level folder is an independent project. Work inside one folder; `cd <folder> && make help` lists its targets. Each folder has its own `AGENTS.md`; read it first.
 
 ## Hub setup
 
@@ -31,3 +31,16 @@ Each top-level folder is an independent project. Work inside one folder; `cd <fo
 
 - `constellations`: `make plot` clears `$(DATA_DIR)/plots/` first.
 - `sun-year` is the solar-geometry source other hubs copy (route-lab, ultra-prep, vietnam-city-lab, edge-llm); changing its maths changes their expected numbers.
+
+## Design principles
+
+- **Observer + time → sky.** Every folder starts from a place and a moment.
+- **Folders stand alone** and share only the uv workspace.
+- **Real data first:** catalogues, ephemerides and NASA imagery, with credit kept beside the image.
+
+## Before you finish a change
+
+- Search for functions, files, settings and dependencies the change left unused, and delete them. Don't comment code out.
+- In the same commit, correct whatever the change made wrong in `README.md`, `docs/` and this file. Fix stale lines you come across.
+- If the project's purpose or audience changed, rewrite the opening of `README.md` and this file, and propose a new GitHub description.
+- Run the tests. The `upkeep` workflow also fails on broken doc links, documented `make` targets that don't exist, and unused Python code.
