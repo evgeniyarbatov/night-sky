@@ -10,7 +10,8 @@ setup:
 	@uv sync --all-packages
 
 test: setup
-	@uv run python -m unittest discover -s tests -p 'test_*.py' -v
+	@uv run coverage run -m unittest discover -s tests -p 'test_*.py' -v
+	@uv run coverage report
 
 download: setup
 	@DATA_DIR=$(DATA_DIR) uv run python scripts/download.py

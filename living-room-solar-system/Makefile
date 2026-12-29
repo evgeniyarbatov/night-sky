@@ -12,7 +12,8 @@ lock:
 	@uv lock
 
 test: setup
-	@uv run python -m pytest -q
+	@uv run coverage run -m pytest -q
+	@uv run coverage report
 
 help:
 	@echo "run      - install dependencies and run scripts/planets.py"

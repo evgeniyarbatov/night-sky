@@ -57,7 +57,8 @@ palettes: setup
 	@STAR_ART_IMAGES_DIR=$(IMAGES_DIR) uv run python scripts/palettes.py
 
 test: setup
-	@uv run python -m unittest discover -s tests
+	@uv run coverage run -m unittest discover -s tests
+	@uv run coverage report
 
 lock:
 	@uv lock

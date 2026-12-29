@@ -112,7 +112,8 @@ demo: setup
 	@echo "Open $(SKY_LOGS_DIR)/sample_night_run/sky_log.md"
 
 test: setup
-	@uv run python -m pytest
+	@uv run coverage run -m pytest
+	@uv run coverage report
 
 lock:
 	@uv lock

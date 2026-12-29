@@ -10,6 +10,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "black",
+    "coverage>=7.10",
     "flake8",
 ]
 
@@ -37,3 +38,12 @@ mypy_path = "scripts"
 strict = true
 warn_return_any = true
 warn_unused_ignores = true
+
+[tool.coverage.run]
+source = ["scripts"]
+branch = true
+
+# Raise fail_under as tests are added; never lower it.
+[tool.coverage.report]
+show_missing = true
+fail_under = 52

@@ -28,7 +28,8 @@ inspire: setup
 	@uv run python scripts/inspire.py --root $(DATA_DIR)
 
 test: setup
-	@PYTHONPATH=scripts uv run python -m unittest discover -s tests -p 'test_*.py' -v
+	@PYTHONPATH=scripts uv run coverage run -m unittest discover -s tests -p 'test_*.py' -v
+	@uv run coverage report
 
 lock:
 	@uv lock
